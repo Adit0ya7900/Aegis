@@ -10,3 +10,6 @@ backend/uploads/
 frontend/.dart_tool/
 frontend/build/
 .DS_Store
+
+# Deployment secrets
+deploy/deploy.env
