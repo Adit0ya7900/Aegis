@@ -1,0 +1,10 @@
+# Replace with your hostname, e.g. 203-0-113-5.sslip.io (your static IP with dashes)
+# Caddy obtains and renews the Let's Encrypt certificate automatically.
+{$AEGIS_HOST} {
+	encode gzip
+	# Handles REST, static Flutter bundle, /uploads and Socket.IO WebSockets
+	reverse_proxy 127.0.0.1:4000
+	request_body {
+		max_size 60MB
+	}
+}

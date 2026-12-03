@@ -1,4 +1,5 @@
 const env = require('../config/env');
+const { guardedGenerate } = require('../guardrails');
 
 /**
  * Simple, plain-language emergency self-help corpus grounded in
@@ -273,70 +274,33 @@ function buildSimpleGuidanceText(docs) {
   ].join('\n');
 }
 
-async function synthesizeWithGemini({ query, category, urgency, retrievedDocs }) {
-  const contextText = retrievedDocs
-    .map(
-      (item, idx) =>
-        `[${idx + 1}] ${item.doc.title} (${item.doc.source_citation}): ${item.doc.content}`
-    )
-    .join('\n');
-
-  const prompt = `You are the Aegis community helper assistant. A person alone in a remote area needs ${category} help (urgency: ${urgency}) and helpers are on the way.
-Situation: "${query}"
-
-Using ONLY the verified guidance below, write simple, easy-to-read step-by-step instructions in plain text telling them what to do right now while waiting. Keep sentences short and calm.
-
-Guidance:
-${contextText}`;
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-    env.geminiApiKey
-  )}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Gemini API returned ${res.status}`);
-  }
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Empty Gemini response');
-  return text.trim();
-}
-
 async function generateRagSuggestion({
   pool,
   query,
   category = 'health',
   urgency = 'high',
+  userId = null,
 }) {
   const retrieved = await retrieveRelevantDocs(pool, { query, category, topK: 2 });
   const docs = retrieved.map((r) => r.doc);
 
+  let notice = '';
   if (env.geminiApiKey && env.nodeEnv !== 'test') {
-    try {
-      const llmText = await synthesizeWithGemini({
-        query,
-        category,
-        urgency,
-        retrievedDocs: retrieved,
-      });
+    const generated = await guardedGenerate({ userId, situation: query, category, urgency, docs });
+    if (generated.ok) {
       return {
-        text: llmText,
+        text: generated.text,
         sources: docs.map((d) => ({ title: d.title, citation: d.source_citation })),
         generator: 'gemini_rag',
       };
-    } catch (err) {
-      console.warn('[Aegis RAG] Gemini unavailable, using simple RAG guide:', err.message);
+    }
+    if (generated.userNotice) {
+      notice = 'Live AI guidance is busy right now, so here are our standard safety steps.\n\n';
     }
   }
 
   return {
-    text: buildSimpleGuidanceText(docs),
+    text: notice + buildSimpleGuidanceText(docs),
     sources: docs.map((d) => ({ title: d.title, citation: d.source_citation })),
     generator: 'aegis_simple_rag',
   };
@@ -356,6 +320,7 @@ async function postRagSuggestionToChat({
     query,
     category,
     urgency,
+    userId: authorUserId,
   });
 
   const insertRes = await pool.query(

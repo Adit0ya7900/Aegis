@@ -1,11 +1,21 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+const DEV_JWT_SECRET = 'aegis-dev-secret-change-me';
+
+if (nodeEnv === 'production') {
+  const secret = process.env.JWT_SECRET || '';
+  if (!secret || secret === DEV_JWT_SECRET || secret.startsWith('replace_with')) {
+    throw new Error('JWT_SECRET must be set to a long random value when NODE_ENV=production');
+  }
+}
+
 const env = {
   port: Number(process.env.PORT || 4000),
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   corsOrigin: process.env.CORS_ORIGIN || '*',
-  jwtSecret: process.env.JWT_SECRET || 'aegis-dev-secret-change-me',
+  jwtSecret: process.env.JWT_SECRET || DEV_JWT_SECRET,
   databaseUrl: process.env.DATABASE_URL || '',
   pgHost: process.env.PGHOST || 'localhost',
   pgPort: Number(process.env.PGPORT || 5432),
@@ -23,10 +33,18 @@ const env = {
   smtpPass: process.env.SMTP_PASS || '',
   smtpFrom: process.env.SMTP_FROM || '',
   smtpUseEthereal: process.env.SMTP_USE_ETHEREAL === 'true',
+  // Default admin/admin account: on by default outside production, opt-in in production.
+  seedDefaultAdmin:
+    process.env.SEED_DEFAULT_ADMIN !== undefined
+      ? process.env.SEED_DEFAULT_ADMIN === 'true'
+      : nodeEnv !== 'production',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  enableOllama: process.env.ENABLE_OLLAMA === 'true',
-  ollamaUrl: process.env.OLLAMA_URL || 'http://127.0.0.1:11434',
-  ollamaModel: process.env.OLLAMA_MODEL || 'llama3:latest',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS || 15000),
+  geminiMaxRetries: Number(process.env.GEMINI_MAX_RETRIES || 3),
+  llmUserPerMinute: Number(process.env.LLM_USER_PER_MINUTE || 3),
+  llmGlobalPerMinute: Number(process.env.LLM_GLOBAL_PER_MINUTE || 8),
+  llmMaxInputChars: Number(process.env.LLM_MAX_INPUT_CHARS || 1500),
 };
 
 module.exports = env;

@@ -37,9 +37,9 @@ async function start() {
     );
   } else {
     try {
-      await ensureDefaultAdmin(pool);
+      if (env.seedDefaultAdmin) await ensureDefaultAdmin(pool);
       await seedKnowledgeBase(pool);
-      console.log('[Aegis] Connected to PostgreSQL (admin/admin & RAG knowledge base ready).');
+      console.log('[Aegis] Connected to PostgreSQL (RAG knowledge base ready).');
     } catch (err) {
       console.warn('[Aegis] Connected to PostgreSQL, seed deferred:', err.message);
     }
