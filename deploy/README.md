@@ -1,15 +1,38 @@
-# Deploying Aegis on AWS Lightsail (no custom domain)
+# Deploying Aegis to AWS Lightsail
 
-1. Lightsail: create Ubuntu 22.04/24.04 instance (>=1 GB RAM), attach a **static IP**, open ports **80** and **443** in the Networking tab.
-2. Build the web app locally: `cd frontend && flutter build web --release`
-3. On the instance: `git clone <repo> ~/Aegis && cd ~/Aegis && bash deploy/setup-lightsail.sh`
-4. Upload the build from your machine: `rsync -av frontend/build/web/ ubuntu@<ip>:~/Aegis/frontend/build/web/`
-5. Edit `backend/.env`: `NODE_ENV=production`, `JWT_SECRET`, `DATABASE_URL`, `PGSSL=true`, `CORS_ORIGIN=https://<ip-with-dashes>.sslip.io`, SMTP vars, and optionally `GEMINI_API_KEY` (+ `GEMINI_MODEL`, default `gemini-3.5-flash-lite`).
-6. Run migrations once: `cd backend && npm run db:migrate`
-7. `sudo systemctl restart aegis caddy aegis-health.timer` then open `https://<ip-with-dashes>.sslip.io` (e.g. IP 203.0.113.5 -> `203-0-113-5.sslip.io`).
+## One-time Lightsail setup (in the AWS console)
+1. Create instance: Linux/Unix -> **Ubuntu 24.04**, **1 GB** plan (512 MB is too tight).
+2. Networking tab: **attach a static IP** (otherwise the IP changes on restart) and add firewall rules for **HTTP 80** and **HTTPS 443** (SSH 22 is already open).
+3. Download the SSH key (Account -> SSH keys, e.g. `LightsailDefaultKey-<region>.pem`) and run `chmod 600` on it.
 
-Logs: `journalctl -u aegis -f`, `journalctl -u caddy -f`.
-Uploads live in `backend/uploads` on the instance; back it up with Lightsail snapshots.
+## Deploy (from your own machine)
+```bash
+cp deploy/deploy.env.example deploy/deploy.env   # git-ignored
+# fill in SSH_HOST, SSH_KEY, JWT_SECRET, DATABASE_URL, GEMINI_API_KEY, SMTP_* ...
+bash deploy/deploy.sh
+```
+First run installs Node 22, Caddy (HTTPS), swap, systemd services and a health-check timer, then syncs code, writes
+`backend/.env` on the server (chmod 600), applies the DB schema and starts everything.
+Re-running the same command later just syncs code and restarts. Uploaded media in `backend/uploads` is never deleted.
 
-Health check: `aegis-health.timer` curls `/health` every minute and restarts the backend if it fails.
-Sizing: 1 GB plan recommended (setup script adds 1 GB swap). Node >= 22 is required by the Gemini SDK.
+If Flutter is installed locally the script builds `frontend/build/web` first; otherwise the server falls back to the
+simple built-in web page (`backend/public`).
+
+## Domain / URL
+**No domain (default):** leave `DOMAIN=''`. You get `https://<ip-with-dashes>.sslip.io` (IP `203.0.113.5` ->
+`203-0-113-5.sslip.io`) with a real Let's Encrypt certificate. Free, nothing to configure. The address changes if you
+ever change the static IP.
+
+**Your own domain or free subdomain** (nicer, permanent):
+1. Free option: create a subdomain at duckdns.org (e.g. `aegis-ngo.duckdns.org`) and set its IP to your static IP.
+   Paid option: buy a domain (Route 53, Namecheap, ...) and add an **A record** pointing to your static IP.
+2. Wait for DNS to resolve (`nslookup your.domain` shows the static IP).
+3. Set `DOMAIN='your.domain'` in `deploy/deploy.env` and run `bash deploy/deploy.sh` again.
+   Caddy gets the certificate automatically and `CORS_ORIGIN` updates itself. The script warns if DNS isn't ready.
+
+Mobile apps: build with `--dart-define=API_BASE_URL=https://<your address>`.
+
+## Operations
+- Logs: `ssh ... 'journalctl -u aegis -f'` and `journalctl -u caddy -f`
+- Health: `https://<address>/health`; `aegis-health.timer` restarts the backend if it stops answering.
+- Backups: take Lightsail snapshots (uploads live on the instance disk); the database is on Neon.
