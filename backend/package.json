@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Aegis NGO remote-area emergency & health aid backend (Node.js + Express + Socket.IO + PostgreSQL)",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
