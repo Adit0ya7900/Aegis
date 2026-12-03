@@ -39,9 +39,12 @@ const env = {
       ? process.env.SEED_DEFAULT_ADMIN === 'true'
       : nodeEnv !== 'production',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  enableOllama: process.env.ENABLE_OLLAMA === 'true',
-  ollamaUrl: process.env.OLLAMA_URL || 'http://127.0.0.1:11434',
-  ollamaModel: process.env.OLLAMA_MODEL || 'llama3:latest',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS || 15000),
+  geminiMaxRetries: Number(process.env.GEMINI_MAX_RETRIES || 3),
+  llmUserPerMinute: Number(process.env.LLM_USER_PER_MINUTE || 3),
+  llmGlobalPerMinute: Number(process.env.LLM_GLOBAL_PER_MINUTE || 8),
+  llmMaxInputChars: Number(process.env.LLM_MAX_INPUT_CHARS || 1500),
 };
 
 module.exports = env;

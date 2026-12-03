@@ -121,7 +121,7 @@ flowchart TB
 | :--- | :--- | :--- |
 | **Neon Serverless PostgreSQL** | Managed cloud PostgreSQL with SSL, zero-ops scaling, and built-in `gen_random_uuid()`. | Persists users, OTPs, requests, responses, chat logs, alerts, RAG knowledge documents, and completion records. |
 | **SQL `haversine_km()`** | Accurate spherical distance calculation inside SQL without needing PostGIS. | Computes great-circle distance in km between `(lat1, lon1)` and `(lat2, lon2)` using Earth radius `6371.0 km` and `ASIN(SQRT(...))` clamping to prevent floating-point domain errors. |
-| **RAG Pipeline (`ragService.js`)** | Provides reliable, factual emergency guidance in milliseconds with zero risk of LLM hallucinations or local model hangs. | Stores 12 curated WHO/Red Cross/CDC/Ready.gov guides in `rag_knowledge_docs`, tokenizes + stems queries (e.g., `fractured` → `fractur`), ranks documents by overlap + keyword boost + category boost, and synthesizes simple numbered steps (with optional `GEMINI_API_KEY` enhancement if provided). |
+| **RAG Pipeline (`ragService.js`)** | Provides reliable, factual emergency guidance in milliseconds with zero risk of LLM hallucinations or local model hangs. | Stores 12 curated WHO/Red Cross/CDC/Ready.gov guides in `rag_knowledge_docs`, tokenizes + stems queries (e.g., `fractured` → `fractur`), ranks documents by overlap + keyword boost + category boost, and synthesizes simple numbered steps (with optional Gemini enhancement via `GEMINI_API_KEY` / `GEMINI_MODEL`, always passed through input/output guardrails in `backend/src/guardrails/` and falling back to the built-in guide on any block, rate limit or error). |
 
 ---
 

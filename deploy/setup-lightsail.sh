@@ -17,6 +17,11 @@ sudo apt-get update && sudo apt-get install -y caddy
 echo "[aegis] Installing backend dependencies..."
 cd "$REPO_DIR/backend"
 npm ci --omit=dev
+# Low-memory instances (1 GB): add 1 GB swap once so npm/node never get OOM-killed
+if ! swapon --show | grep -q .; then
+  sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+fi
 [ -f .env ] || { cp .env.example .env; echo "[aegis] Created backend/.env - EDIT IT (JWT_SECRET, DATABASE_URL, CORS_ORIGIN) before starting."; }
 
 echo "[aegis] Configuring Caddy for https://$AEGIS_HOST ..."
@@ -27,9 +32,10 @@ printf '[Service]\nEnvironmentFile=/etc/caddy/aegis.env\n' | sudo tee /etc/syste
 
 echo "[aegis] Installing systemd service..."
 sed "s#/home/ubuntu/Aegis#${REPO_DIR}#g; s#User=ubuntu#User=$(whoami)#" "$REPO_DIR/deploy/aegis.service" | sudo tee /etc/systemd/system/aegis.service >/dev/null
+sudo cp "$REPO_DIR/deploy/aegis-health.service" "$REPO_DIR/deploy/aegis-health.timer" /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable aegis caddy
+sudo systemctl enable aegis caddy aegis-health.timer
 
 echo "[aegis] Done. Next: edit backend/.env, upload frontend/build/web, then:"
-echo "        sudo systemctl restart aegis caddy"
+echo "        sudo systemctl restart aegis caddy aegis-health.timer"
 echo "        Site will be at https://$AEGIS_HOST"
