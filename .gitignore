@@ -1,0 +1,12 @@
+# Secrets & environment
+.env
+backend/.env
+
+# Dependencies & uploads
+backend/node_modules/
+backend/uploads/
+
+# Flutter build artifacts
+frontend/.dart_tool/
+frontend/build/
+.DS_Store

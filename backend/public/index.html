@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis — 5 km Community Aid Network</title>
+  <style>
+    :root {
+      --teal: #0D5C63;
+      --teal-dark: #083D42;
+      --coral: #D9381E;
+      --amber: #E07A2F;
+      --green: #2E7D32;
+      --bg: #F4F7F8;
+      --card: #FFFFFF;
+      --border: #DCE5E8;
+      --text: #102A2E;
+      --muted: #526A6E;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--teal);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-critical { background: var(--coral); color: #fff; }
+    .badge-high { background: var(--amber); color: #fff; }
+    .badge-medium { background: var(--teal); color: #fff; }
+    .badge-soft { background: #E4EFF1; color: var(--teal-dark); }
+    .container { max-width: 1120px; margin: 20px auto; padding: 0 16px 40px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 840px) { .grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--teal);
+      color: #fff;
+    }
+    button:hover { opacity: 0.92; }
+    button.coral { background: var(--coral); }
+    button.green { background: var(--green); }
+    button.ghost { background: #E8F0F2; color: var(--text); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn { background: #E3ECEE; color: var(--text); }
+    .tab-btn.active { background: var(--teal); color: #fff; }
+    .hidden { display: none !important; }
+    .req-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .req-item:hover { border-color: var(--teal); }
+    .chat-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      height: 300px;
+      overflow-y: auto;
+      padding: 12px;
+      background: #FAFDFD;
+      margin-bottom: 10px;
+    }
+    .msg { margin-bottom: 10px; max-width: 82%; padding: 9px 12px; border-radius: 12px; font-size: 13px; }
+    .msg.mine { margin-left: auto; background: var(--teal); color: #fff; }
+    .msg.other { background: #fff; border: 1px solid var(--border); }
+    .msg.system { margin: 8px auto; text-align: center; background: #E6EFF1; color: var(--muted); font-size: 12px; max-width: 90%; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--coral);
+      color: #fff;
+      padding: 14px 18px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      z-index: 999;
+      max-width: 360px;
+    }
+    audio, video { width: 100%; margin-top: 8px; border-radius: 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🛡️ Aegis <span class="badge badge-soft">5 km NGO Aid Network</span></h1>
+    <div class="row">
+      <span id="userPill" class="muted" style="color:#D8ECEE;">Not signed in</span>
+      <button id="logoutBtn" class="ghost hidden" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Auth View -->
+    <div id="authSection" class="card" style="max-width:520px;margin:24px auto;">
+      <div class="tabs">
+        <button id="regTabBtn" class="tab-btn active" onclick="setAuthMode(true)">Register via Email ID</button>
+        <button id="loginTabBtn" class="tab-btn" onclick="setAuthMode(false)">Sign In</button>
+      </div>
+      <div id="regFields">
+        <label>Full Name</label>
+        <input id="fullName" placeholder="e.g. Asha Devi" />
+        <label>Role</label>
+        <select id="role">
+          <option value="community_member">Community Member</option>
+          <option value="volunteer">Nearby Volunteer</option>
+          <option value="ngo_coordinator">NGO Coordinator</option>
+        </select>
+        <label>Phone (Optional)</label>
+        <input id="phone" placeholder="+91 98765 43210" />
+      </div>
+      <label>Email ID or Username</label>
+      <input id="email" type="text" placeholder="asha@village.org or admin" />
+      <label>Password</label>
+      <input id="password" type="password" placeholder="Minimum 6 characters" />
+      <div class="row" style="margin-top:12px;">
+        <div style="flex:1;">
+          <label>Latitude (GPS)</label>
+          <input id="authLat" value="28.6139" />
+        </div>
+        <div style="flex:1;">
+          <label>Longitude (GPS)</label>
+          <input id="authLon" value="77.2090" />
+        </div>
+      </div>
+      <div id="otpBox" class="hidden" style="margin-top:12px;">
+        <label>6-Digit Email OTP</label>
+        <input id="regOtp" placeholder="Enter 6-digit OTP" maxlength="6" />
+        <p id="otpHint" class="muted"></p>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button class="ghost" type="button" onclick="fetchBrowserGps('authLat','authLon')">Use Browser GPS</button>
+        <button class="ghost" id="sendOtpBtn" type="button" onclick="sendRegOtp()">Send OTP</button>
+        <button id="authSubmitBtn" type="button" onclick="submitAuth()">Verify OTP & Register</button>
+        <button class="ghost" type="button" onclick="quickAdminLogin()">Quick Admin (admin/admin)</button>
+      </div>
+      <p id="authError" style="color:var(--coral);font-size:13px;"></p>
+    </div>
+
+    <!-- Main App View -->
+    <div id="appSection" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div class="row">
+            <strong>Your GPS:</strong>
+            <input id="curLat" style="width:130px;" />
+            <input id="curLon" style="width:130px;" />
+            <button class="ghost" onclick="fetchBrowserGps('curLat','curLon', true)">Use Browser GPS</button>
+            <button class="ghost" onclick="syncGpsAndRefresh()">Sync GPS & Refresh 5 km</button>
+          </div>
+          <div class="tabs" style="margin:0;">
+            <button class="tab-btn active" id="navFeed" onclick="showTab('feed')">Nearby 5 km</button>
+            <button class="tab-btn" id="navCreate" onclick="showTab('create')">Request Help</button>
+            <button class="tab-btn" id="navAlerts" onclick="showTab('alerts')">Alerts (<span id="alertCount">0</span>)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feed + Detail Grid -->
+      <div id="tabFeed" class="grid">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <h3 style="margin:0;">Active Help Requests (Within 5 km)</h3>
+            <select id="catFilter" style="width:160px;" onchange="loadNearby()">
+              <option value="">All Categories</option>
+              <option value="health">Health / Medical</option>
+              <option value="food_water">Food & Water</option>
+              <option value="shelter">Shelter</option>
+              <option value="rescue">Rescue / Transport</option>
+              <option value="supplies">Essential Supplies</option>
+            </select>
+          </div>
+          <div id="nearbyList"><p class="muted">Loading nearby help requests...</p></div>
+        </div>
+
+        <div class="card" id="detailPane">
+          <h3 style="margin-top:0;">Request Details & Helpers Chatbox</h3>
+          <p class="muted">Select a nearby help request on the left to inspect its video/audio message, tap "I'm Coming to Help", and chat with other responders.</p>
+        </div>
+      </div>
+
+      <!-- Create Help Request Tab -->
+      <div id="tabCreate" class="card hidden" style="max-width:680px;">
+        <h3 style="margin-top:0;">Send Help Request (Notifies People Within 5 km)</h3>
+        <label>What help is needed?</label>
+        <input id="reqTitle" placeholder="e.g. Need urgent medical kit and clean drinking water" />
+        <div class="row">
+          <div style="flex:1;">
+            <label>Category</label>
+            <select id="reqCategory">
+              <option value="health">Health / Medical</option>
+              <option value="food_water">Food & Water</option>
+              <option value="shelter">Shelter</option>
+              <option value="rescue">Rescue / Transport</option>
+              <option value="supplies">Essential Supplies</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label>Urgency</label>
+            <select id="reqUrgency">
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+            </select>
+          </div>
+        </div>
+        <label>Details</label>
+        <textarea id="reqDesc" rows="3" placeholder="Describe situation, number of people, road access..."></textarea>
+        <label>Village / Landmark (Optional)</label>
+        <input id="reqLandmark" placeholder="Near Old School / River Bridge" />
+        <label>Attach Audio or Video Help Message</label>
+        <div class="row" style="margin-top:6px;">
+          <button type="button" class="ghost" id="recordAudioBtn" onclick="toggleAudioRecord()">🎙️ Record Audio</button>
+          <input id="reqMediaFile" type="file" accept="audio/*,video/*" style="flex:1;" />
+        </div>
+        <p id="mediaPreviewText" class="muted"></p>
+        <div style="margin-top:16px;">
+          <button class="coral" type="button" onclick="createHelpRequest()">🚨 Send Help Alert to Nearby People (5 km)</button>
+        </div>
+      </div>
+
+      <!-- Alerts Tab -->
+      <div id="tabAlerts" class="card hidden">
+        <div class="row" style="justify-content:space-between;">
+          <h3 style="margin:0;">Nearby Notifications</h3>
+          <button class="ghost" onclick="markAllRead()">Mark All Read</button>
+        </div>
+        <div id="alertsList" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let token = localStorage.getItem('aegis_token') || '';
+    let currentUser = null;
+    let isRegister = true;
+    let socket = null;
+    let selectedRequestId = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordedBlob = null;
+
+    function showToast(msg, requestId) {
+      const el = document.getElementById('toast');
+      el.innerHTML = msg + (requestId ? `<div style="margin-top:8px;"><button class="ghost" onclick="openDetail('${requestId}');showTab('feed')">Open Request</button></div>` : '');
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 6000);
+    }
+
+    function setAuthMode(reg) {
+      isRegister = reg;
+      document.getElementById('regFields').classList.toggle('hidden', !reg);
+      document.getElementById('sendOtpBtn').classList.toggle('hidden', !reg);
+      if (!reg) document.getElementById('otpBox').classList.add('hidden');
+      document.getElementById('regTabBtn').classList.toggle('active', reg);
+      document.getElementById('loginTabBtn').classList.toggle('active', !reg);
+      document.getElementById('authSubmitBtn').textContent = reg ? 'Verify OTP & Register' : 'Sign In';
+      document.getElementById('authError').textContent = '';
+    }
+
+    let otpCooldownTimer = null;
+
+    function startOtpCooldown(seconds) {
+      const btn = document.getElementById('sendOtpBtn');
+      if (otpCooldownTimer) clearInterval(otpCooldownTimer);
+      let left = Number(seconds || 60);
+      btn.disabled = true;
+      btn.textContent = `Resend in ${left}s`;
+      otpCooldownTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(otpCooldownTimer);
+          otpCooldownTimer = null;
+          btn.disabled = false;
+          btn.textContent = 'Resend OTP';
+        } else {
+          btn.textContent = `Resend in ${left}s`;
+        }
+      }, 1000);
+    }
+
+    async function sendRegOtp() {
+      const errEl = document.getElementById('authError');
+      errEl.textContent = '';
+      try {
+        const res = await apiFetch('/api/auth/send-otp', {
+          method: 'POST',
+          body: JSON.stringify({ email: document.getElementById('email').value }),
+        });
+        document.getElementById('otpBox').classList.remove('hidden');
+        document.getElementById('otpHint').textContent = res.dev_otp
+          ? `OTP sent (Dev mode code: ${res.dev_otp})`
+          : 'OTP sent to your email ID.';
+        startOtpCooldown(res.resend_cooldown_seconds || 60);
+      } catch (e) {
+        errEl.textContent = e.message;
+      }
+    }
+
+    function fetchBrowserGps(latId, lonId, refreshAfter = false) {
+      if (!navigator.geolocation) return alert('Browser geolocation not supported.');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById(latId).value = pos.coords.latitude.toFixed(6);
+          document.getElementById(lonId).value = pos.coords.longitude.toFixed(6);
+          if (refreshAfter) syncGpsAndRefresh();
+        },
+        (err) => alert('GPS error (you can also type coordinates manually): ' + err.message)
+      );
+    }
+
+    async function apiFetch(path, opts = {}) {
+      const headers = { ...(opts.headers || {}) };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (!(opts.body instanceof FormData) && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(path, { ...opts, headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    async function quickAdminLogin() {
+      setAuthMode(false);
+      document.getElementById('email').value = 'admin';
+      document.getElementById('password').value = 'admin';
+      await submitAuth();
+    }
+
+    async function submitAuth() {
+      const errEl = document.getElementById('authError');
+      errEl.textContent = '';
+      try {
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        let data;
+        if (isRegister) {
+          data = await apiFetch('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({
+              email,
+              password,
+              full_name: document.getElementById('fullName').value,
+              role: document.getElementById('role').value,
+              phone: document.getElementById('phone').value || null,
+              otp: document.getElementById('regOtp').value,
+              latitude: Number(document.getElementById('authLat').value),
+              longitude: Number(document.getElementById('authLon').value),
+            }),
+          });
+        } else {
+          data = await apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password }),
+          });
+        }
+        token = data.token;
+        localStorage.setItem('aegis_token', token);
+        currentUser = data.user;
+        enterApp();
+      } catch (e) {
+        errEl.textContent = e.message;
+      }
+    }
+
+    async function enterApp() {
+      if (!currentUser) {
+        try {
+          const me = await apiFetch('/api/auth/me');
+          currentUser = me.user;
+        } catch {
+          return logout();
+        }
+      }
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      document.getElementById('userPill').textContent = `${currentUser.full_name} (${currentUser.email})`;
+      document.getElementById('curLat').value = currentUser.latitude ?? 28.6139;
+      document.getElementById('curLon').value = currentUser.longitude ?? 77.2090;
+
+      connectSocket();
+      loadNearby();
+      loadAlerts();
+    }
+
+    function logout() {
+      token = '';
+      currentUser = null;
+      localStorage.removeItem('aegis_token');
+      if (socket) socket.disconnect();
+      document.getElementById('authSection').classList.remove('hidden');
+      document.getElementById('appSection').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+      document.getElementById('userPill').textContent = 'Not signed in';
+    }
+
+    function connectSocket() {
+      if (socket) socket.disconnect();
+      socket = io({ auth: { token } });
+      socket.on('nearby_help_alert', (data) => {
+        showToast(`🚨 ${data.notification.title} (${data.request.distance_km} km away)`, data.request.id);
+        loadNearby();
+        loadAlerts();
+      });
+      socket.on('helper_joined_alert', (data) => {
+        showToast(`🤝 ${data.notification.title}`, data.request_id);
+        if (selectedRequestId === data.request_id) openDetail(selectedRequestId);
+        loadAlerts();
+      });
+      socket.on('chat_message', (msg) => {
+        if (msg.request_id === selectedRequestId) {
+          appendChatMessage(msg);
+        }
+      });
+    }
+
+    function showTab(tab) {
+      document.getElementById('tabFeed').classList.toggle('hidden', tab !== 'feed');
+      document.getElementById('tabCreate').classList.toggle('hidden', tab !== 'create');
+      document.getElementById('tabAlerts').classList.toggle('hidden', tab !== 'alerts');
+      document.getElementById('navFeed').classList.toggle('active', tab === 'feed');
+      document.getElementById('navCreate').classList.toggle('active', tab === 'create');
+      document.getElementById('navAlerts').classList.toggle('active', tab === 'alerts');
+    }
+
+    async function syncGpsAndRefresh() {
+      const lat = Number(document.getElementById('curLat').value);
+      const lon = Number(document.getElementById('curLon').value);
+      await apiFetch('/api/auth/location', {
+        method: 'PATCH',
+        body: JSON.stringify({ latitude: lat, longitude: lon }),
+      });
+      loadNearby();
+    }
+
+    async function loadNearby() {
+      const lat = document.getElementById('curLat').value;
+      const lon = document.getElementById('curLon').value;
+      const cat = document.getElementById('catFilter').value;
+      const params = new URLSearchParams({ lat, lon, radius_km: '5' });
+      if (cat) params.set('category', cat);
+      try {
+        const data = await apiFetch('/api/requests/nearby?' + params.toString());
+        const list = document.getElementById('nearbyList');
+        if (!data.requests.length) {
+          list.innerHTML = '<p class="muted">No active requests within 5 km. Create one in "Request Help" or adjust GPS.</p>';
+          return;
+        }
+        list.innerHTML = data.requests.map((r) => `
+          <div class="req-item" onclick="openDetail('${r.id}')">
+            <div class="row" style="justify-content:space-between;">
+              <strong>${escapeHtml(r.title)}</strong>
+              <span class="badge badge-${r.urgency}">${r.urgency}</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">
+              ${r.category.replace('_',' ')} • ${r.distance_km} km away • ${r.helpers_count} coming to help
+              ${r.media_type !== 'none' ? ' • 📎 ' + r.media_type.toUpperCase() : ''}
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        document.getElementById('nearbyList').innerHTML = `<p style="color:var(--coral);">${e.message}</p>`;
+      }
+    }
+
+    async function openDetail(id) {
+      selectedRequestId = id;
+      const data = await apiFetch(`/api/requests/${id}`);
+      const r = data.request;
+      const isRequester = r.requester_id === currentUser.id;
+      const canChat = isRequester || r.i_am_helping;
+
+      let mediaHtml = '';
+      if (r.media_type === 'audio' && r.media_url) {
+        mediaHtml = `<audio controls src="${r.media_url}"></audio>`;
+      } else if (r.media_type === 'video' && r.media_url) {
+        mediaHtml = `<video controls src="${r.media_url}"></video>`;
+      }
+
+      const helpersHtml = data.helpers.length
+        ? data.helpers.map((h) => `<span class="badge badge-soft" style="margin-right:6px;">${escapeHtml(h.full_name)} (${h.status}${h.eta_minutes ? ' • ' + h.eta_minutes + 'm' : ''})</span>`).join('')
+        : '<span class="muted">No helpers joined yet</span>';
+
+      document.getElementById('detailPane').innerHTML = `
+        <div class="row" style="justify-content:space-between;">
+          <h3 style="margin:0;">${escapeHtml(r.title)}</h3>
+          <span class="badge badge-${r.urgency}">${r.urgency}</span>
+        </div>
+        <p class="muted" style="margin:6px 0;">By ${escapeHtml(r.requester_name)} • Status: ${r.status} • GPS: ${r.latitude.toFixed(4)}, ${r.longitude.toFixed(4)}</p>
+        <p>${escapeHtml(r.description || 'No extra description')}</p>
+        ${mediaHtml}
+        <div style="margin:12px 0;">
+          <strong>People Coming to Help:</strong><br/>
+          <div style="margin-top:6px;">${helpersHtml}</div>
+        </div>
+        ${(!isRequester && !r.i_am_helping && r.status !== 'resolved') ? `<button class="coral" onclick="joinHelp('${r.id}')">🏃 I'm Coming to Help (Open Chatbox)</button>` : ''}
+        ${(isRequester && r.status !== 'resolved') ? `<button class="ghost" onclick="resolveRequest('${r.id}')">✅ Mark Resolved</button>` : ''}
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;"/>
+        <h4 style="margin:0 0 8px;">Helpers Coordination Chatbox</h4>
+        ${canChat ? `
+          <div id="chatBox" class="chat-box"></div>
+          <div class="row">
+            <input id="chatInput" placeholder="Message helpers & requester..." style="flex:1;" onkeydown="if(event.key==='Enter')sendChat('${r.id}')" />
+            <button onclick="sendChat('${r.id}')">Send</button>
+          </div>
+        ` : '<p class="muted">Click "I\'m Coming to Help" to join this coordination chatbox.</p>'}
+      `;
+
+      if (canChat) {
+        socket.emit('join_request_chat', { request_id: r.id });
+        const chatData = await apiFetch(`/api/chat/${r.id}/messages`);
+        const box = document.getElementById('chatBox');
+        box.innerHTML = '';
+        chatData.messages.forEach(appendChatMessage);
+      }
+    }
+
+    function appendChatMessage(m) {
+      const box = document.getElementById('chatBox');
+      if (!box) return;
+      const cls = m.message_type === 'system' ? 'system' : (m.sender_id === currentUser.id ? 'mine' : 'other');
+      const div = document.createElement('div');
+      div.className = 'msg ' + cls;
+      div.innerHTML = (cls === 'other' ? `<strong>${escapeHtml(m.sender_name)}</strong><br/>` : '') + escapeHtml(m.message_text);
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function joinHelp(id) {
+      await apiFetch(`/api/requests/${id}/respond`, {
+        method: 'POST',
+        body: JSON.stringify({
+          eta_minutes: 15,
+          latitude: Number(document.getElementById('curLat').value),
+          longitude: Number(document.getElementById('curLon').value),
+        }),
+      });
+      await openDetail(id);
+      loadNearby();
+    }
+
+    async function resolveRequest(id) {
+      await apiFetch(`/api/requests/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'resolved' }),
+      });
+      await openDetail(id);
+      loadNearby();
+    }
+
+    async function sendChat(id) {
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      await apiFetch(`/api/chat/${id}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ message_text: text }),
+      });
+    }
+
+    async function toggleAudioRecord() {
+      const btn = document.getElementById('recordAudioBtn');
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        btn.textContent = '🎙️ Record Audio';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          recordedBlob = new Blob(recordedChunks, { type: 'audio/webm' });
+          document.getElementById('mediaPreviewText').textContent = '🎙️ Recorded audio help message ready to attach.';
+          stream.getTracks().forEach((t) => t.stop());
+        };
+        mediaRecorder.start();
+        btn.textContent = '⏹️ Stop Recording';
+      } catch (e) {
+        alert('Microphone access denied or unavailable: ' + e.message);
+      }
+    }
+
+    async function createHelpRequest() {
+      const fd = new FormData();
+      fd.append('title', document.getElementById('reqTitle').value);
+      fd.append('category', document.getElementById('reqCategory').value);
+      fd.append('urgency', document.getElementById('reqUrgency').value);
+      fd.append('description', document.getElementById('reqDesc').value);
+      fd.append('location_label', document.getElementById('reqLandmark').value);
+      fd.append('latitude', document.getElementById('curLat').value);
+      fd.append('longitude', document.getElementById('curLon').value);
+      fd.append('radius_km', '5');
+
+      const fileInput = document.getElementById('reqMediaFile');
+      if (fileInput.files && fileInput.files[0]) {
+        fd.append('media', fileInput.files[0]);
+      } else if (recordedBlob) {
+        fd.append('media', recordedBlob, 'help-audio.webm');
+      }
+
+      try {
+        const res = await apiFetch('/api/requests', { method: 'POST', body: fd });
+        recordedBlob = null;
+        document.getElementById('reqTitle').value = '';
+        document.getElementById('reqDesc').value = '';
+        document.getElementById('reqMediaFile').value = '';
+        document.getElementById('mediaPreviewText').textContent = '';
+        showToast(`✅ Help alert sent! Notified ${res.notified_nearby_count} nearby user(s) within 5 km.`);
+        showTab('feed');
+        await loadNearby();
+        await openDetail(res.request.id);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function loadAlerts() {
+      try {
+        const data = await apiFetch('/api/notifications');
+        document.getElementById('alertCount').textContent = data.unread_count;
+        const list = document.getElementById('alertsList');
+        if (!data.notifications.length) {
+          list.innerHTML = '<p class="muted">No notifications yet.</p>';
+          return;
+        }
+        list.innerHTML = data.notifications.map((n) => `
+          <div class="req-item" style="background:${n.is_read ? '#fff' : '#F0F7F8'}" onclick="openDetail('${n.request_id}');showTab('feed')">
+            <strong>${escapeHtml(n.title)}</strong>
+            <div class="muted">${escapeHtml(n.body)}</div>
+          </div>
+        `).join('');
+      } catch {}
+    }
+
+    async function markAllRead() {
+      await apiFetch('/api/notifications/read-all', { method: 'PATCH' });
+      loadAlerts();
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    if (token) enterApp();
+  </script>
+</body>
+</html>
